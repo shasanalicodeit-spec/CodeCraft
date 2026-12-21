@@ -1,5 +1,5 @@
  <div align="center">
-<img src="icona/icon-192.png"
+<img src="icons/icon-192.png"
      alt="CodeCraft Logo"
      width="96"
      height="96">
