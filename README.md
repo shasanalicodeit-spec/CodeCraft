@@ -4,7 +4,7 @@
 
 ### A VS Code-style code editor that runs in your browser.
 
-<img src="assets/codecraft-cover.webp" alt="CodeCraft Editor" width="100%">
+<img src="codecraft-browser.png" alt="CodeCraft Editor" width="100%">
 
 </div>
 
