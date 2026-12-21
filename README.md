@@ -1,5 +1,8 @@
  <div align="center">
-
+<img src="icona/icon-192.png"
+     alt="CodeCraft Logo"
+     width="96"
+     height="96">
 # ⚡ CodeCraft
 
 ### A VS Code-style code editor that runs in your browser.
