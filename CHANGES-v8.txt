@@ -1,0 +1,57 @@
+CodeCraft - changes in this build (codecraft-v8, SW cache codecraft-v36)
+=========================================================================
+
+1. Follow link - Ctrl+Click (new)
+---------------------------------
+- Paths and URLs in href=""/src=""/action=""/poster=""/formaction=""/data-src=""/data-href="",
+  CSS url(...) and Markdown [text](target) are detected and underlined in HTML, XML, Liquid,
+  PHP, Markdown and CSS files. Hovering shows the "Follow link (ctrl+click)" tooltip
+  (hover is enabled for this; nothing else changed about tooltips).
+- Clicking with the link modifier opens the target: project files open in a tab (relative
+  paths resolve against the current file's folder; ./ ../ / and &amp; entities are handled;
+  missing files say so in a toast), and http(s)/mailto/tel links open in a new browser tab.
+- The link modifier is the opposite of the multi-cursor modifier, like in VS Code: with the
+  default Alt+Click multi-cursor, links follow on Ctrl+Click. Switch it in
+  Selection > Switch to Ctrl+Click for Multi-Cursor or Settings > Multi-Cursor Modifier.
+
+2. Multi-cursor editing (new)
+-----------------------------
+- Alt+Click adds cursors (Monaco was already set up for this; now the app embraces it).
+- Ctrl+D is now Add Next Occurrence (was "Expand Selection to Word"); the old command stays
+  in the Selection menu without a shortcut. Ctrl+Shift+D adds the previous occurrence and
+  Ctrl+Shift+L selects all occurrences. Ctrl+Alt+Up / Down add a cursor above / below,
+  Shift+Alt+I puts cursors at the ends of the selected lines.
+- Typing, deleting, line moves and occurrences work on all cursors at once; app commands such
+  as comments, find and autocomplete keep working on the primary cursor. Esc collapses to one
+  cursor, Ctrl+Z undoes cursor changes.
+
+3. Selection menu rebuilt like VS Code (new)
+--------------------------------------------
+- Select All, Expand / Shrink Selection, Expand to Line / Line Upward / Word, then
+  Copy Line Up / Copy Line Down (Ctrl+Shift+Alt+Up / Down), Move Line Up / Down (Alt+Up / Down),
+  Duplicate Selection, then the multi-cursor commands, then two toggles:
+  Switch to Ctrl+Click for Multi-Cursor and Column Selection Mode (rectangular drag selection;
+  also Settings > Column Selection Mode).
+
+4. Per-tab scroll and caret memory (new)
+----------------------------------------
+- Every tab now remembers where you were: the scroll position, the caret and the
+  selection are saved per file when you switch tabs (and while you scroll, with a
+  short debounce). Coming back to a tab restores exactly where you left it - scroll
+  file1.html to line 30 and file4.html to line 40 and switch between them freely.
+- The positions also survive a reload or app restart (they are stored in the browser
+  with the file's own data). Files opened for the first time start at the top, as
+  before. Jumping to a search result or a Problem still scrolls to the target line.
+
+5. New settings
+---------------
+- Settings > Editor > Multi-Cursor Modifier: Alt (default) or Ctrl - which modifier adds
+  cursors by clicking; the other one follows links.
+- Settings > Editor > Column Selection Mode: drag for a rectangular block selection.
+
+6. Housekeeping
+---------------
+- Service worker CACHE bumped to codecraft-v37 so installed copies update.
+- README.txt documents the new sections (Follow link, Multi-cursor, rebuilt Selection menu).
+
+Files changed vs codecraft-v7: codecraft.js, README.txt, sw.js.
