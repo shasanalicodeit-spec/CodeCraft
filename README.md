@@ -1,9 +1,10 @@
  <div align="center">
-<img src="icons/icon-192.png"
+  <img src="icons/icon-192.png"
      alt="CodeCraft Logo"
      width="96"
      height="96">
-# ⚡ CodeCraft
+
+# CodeCraft
 
 ### A VS Code-style code editor that runs in your browser.
 
@@ -31,12 +32,32 @@ CodeCraft is a lightweight, browser-based code editor powered by [Monaco Editor]
 
 CodeCraft is a static web app and does not require Node.js, npm, or a build step.
 
+### Option 1: Chromebook – Web Server for Chrome
+
+1. Download or clone this repository.
+2. Open the **Web Server for Chrome v0.5.2** app.
+3. Click **CHOOSE FOLDER** and select the CodeCraft project folder.
+4. Set the port to `8000` (or use your preferred available port).
+5. Click **START** to start the web server.
+6. Open the displayed web server URL in Chrome.
+
+The server should return **200 OK** when the website loads successfully.
+
+### Option 2: Windows / Linux / macOS
+
 1. Download or clone this repository.
 2. Open a terminal in the folder containing `index.html`.
-3. Run `python3 -m http.server 8000`.
+3. Run:
+
+   ```bash
+   python3 -m http.server 8000
+   ```
+
 4. Visit [http://localhost:8000](http://localhost:8000).
 
-Use a local HTTP server rather than opening `index.html` directly. Service workers and PWA installation require an HTTP or HTTPS origin.
+### Important
+
+Use a local HTTP server instead of opening `index.html` directly. Service workers and PWA installation require an HTTP or HTTPS origin.
 
 ## Deploy to GitHub Pages
 
