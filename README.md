@@ -18,7 +18,7 @@ CodeCraft is a lightweight, browser-based code editor powered by [Monaco Editor]
 
 ## Features
 
-# Code Editor
+### Code Editor
 - Monaco Editor with syntax highlighting and code folding.
 - Word wrap and multi-cursor editing.
 - Find and replace in the current file.
@@ -26,7 +26,7 @@ CodeCraft is a lightweight, browser-based code editor powered by [Monaco Editor]
 - Multiple editor tabs with remembered cursor, selection, and scroll position.
 - Language modes for Plain Text, HTML, CSS, JavaScript, PHP, SQL, jQuery, JSON, XML, Liquid, and Markdown.
 
-# Project Explorer
+### Project Explorer
 - Open files and folders.
 - Create new files and folders.
 - Rename and delete files and folders.
@@ -35,7 +35,7 @@ CodeCraft is a lightweight, browser-based code editor powered by [Monaco Editor]
 - Upload files and folders.
 - Drag and drop files and folders into the Explorer.
 
-# HTML Productivity Tools
+### HTML Productivity Tools
 - HTML code snippets.
 - Emmet abbreviations.
 - Character-entity suggestions.
@@ -55,7 +55,7 @@ CodeCraft is a lightweight, browser-based code editor powered by [Monaco Editor]
 - Refresh the Explorer to retrieve the latest repository files.
 - Optional personal access token storage in browser localStorage.
 
-# GitHub token permissions:
+### GitHub token permissions:
 
 - Fine-grained token: Contents – Read and write.
 - Classic token: repo scope.
