@@ -102,7 +102,7 @@ var SETTINGS = [
   { id: 'cursorMod', cat: 'editor', grp: 'Editor', title: 'Multi-Cursor Modifier', desc: 'Hold this key and click to add another cursor (also in the Selection menu). The other modifier, Ctrl or Alt, then follows links on click instead.', type: 'select', options: [['alt', 'Alt'], ['ctrlCmd', 'Ctrl']], def: 'alt' },
   { id: 'columnSel', cat: 'editor', grp: 'Editor', title: 'Column Selection Mode', desc: 'Drag with the mouse to select a rectangular block instead of whole lines. Also in Selection > Column Selection Mode.', type: 'bool', def: false },
   { id: 'problems', cat: 'editor', grp: 'Editor', title: 'Problems', desc: 'Check open JavaScript, JSON and CSS files for syntax errors. Shows the error count in the status bar and the Problems panel (Ctrl+Shift+M).', type: 'bool', def: true },
-  { id: 'folding', cat: 'editor', grp: 'Editor', title: 'Code Folding', desc: 'Turns code folding on or off. When on, click the arrow in the gutter (next to the line number) to collapse or expand a tag, block or comment.', type: 'bool', def: true },
+  { id: 'folding', cat: 'editor', grp: 'Editor', title: 'Code Folding', desc: 'Show collapse and expand arrows in the gutter for tags, blocks and comments.', type: 'bool', def: true },
   { id: 'pathSuggest', cat: 'editor', grp: 'Editor', title: 'Path Suggestions', desc: 'Suggest your project\'s files and folders inside href="" and src="".', type: 'bool', def: true },
   { id: 'emmet', cat: 'editor', grp: 'Editor', title: 'Emmet', desc: 'Expand abbreviations such as ul>li.item$*3 or ! with Tab in HTML, Liquid and PHP files.', type: 'bool', def: true },
   { id: 'snippets', cat: 'editor', grp: 'Editor', title: 'HTML5 Snippets', desc: 'Suggest snippets such as html:5, meta:vp, link:css and script:src while you type a name in HTML and Liquid files. Snippet names also expand with Tab.', type: 'bool', def: true },
@@ -1683,7 +1683,7 @@ function renderTree() {
   treeEl.textContent = '';
   var none = !S.files.length && !FS.dirs.length && !(editing && editing.mode === 'new');
   $('#noFolder').hidden = !none; $('#treeHint').hidden = none;
-  $('#btnRefresh').disabled = none; $('#btnCollapse').disabled = none;
+  ghUi(); $('#btnRefresh').disabled = none; $('#btnUpload').disabled = false; $('#btnCollapse').disabled = none;
   $('#projName').textContent = none ? 'No Folder Opened' : (S.projName || 'Untitled Project');
   var root = { dirs: {}, files: [] };
   S.files.forEach(function (f) {
@@ -1829,49 +1829,51 @@ treeEl.addEventListener('keydown', function (e) {
   }
 });
 $('#btnNewFile').addEventListener('click', startNew);
-/* ---------- Explorer: refresh and collapse folders ---------- */
+/* ---------- Explorer: refresh and collapse ---------- */
 function allDirPaths() {
   var set = {};
+  FS.dirs.forEach(function (d) { set[d] = 1; });
   S.files.forEach(function (f) { var d = dirName(f.name); while (d) { set[d] = 1; d = dirName(d); } });
-  FS.dirs.forEach(function (d) { while (d) { set[d] = 1; d = dirName(d); } });
   return Object.keys(set);
 }
 function collapseFolders() {
-  var dirs = allDirPaths(); if (!dirs.length) { toast('There are no folders to collapse'); return; }
-  dirs.forEach(function (d) { S.collapsed[d] = true; });
+  allDirPaths().forEach(function (d) { S.collapsed[d] = true; });
   S.selDir = ''; renderTree(); persistSoon();
 }
 var refreshing = false;
 async function refreshExplorer() {
   if (refreshing) return;
   if (!FS.root) { renderTree(); toast('Explorer refreshed'); return; }
-  refreshing = true; $('#btnRefresh').classList.add('spin');
+  refreshing = true; var btn = $('#btnRefresh'); btn.classList.add('spin');
   try {
+    if (FS.root.gh) await ghFetchTree(FS.root.R);
+    var oldDirs = {}; allDirPaths().forEach(function (d) { oldDirs[d] = 1; });
     var st = { n: 0, files: [], dirs: [], skipped: 0, ignored: 0, capped: false, root: FS.root.name };
     await walkDir(FS.root, '', st);
-    var fresh = {}; st.files.forEach(function (f) { fresh[f.name] = f; });
-    var added = 0, removed = 0, kept = 0, reread = [], oldNames = {};
-    S.files.forEach(function (f) { oldNames[f.name] = 1; });
-    var out = [];
+    var have = {}, seen = {}, added = 0, kept = 0, gone = [];
+    S.files.forEach(function (f) { have[f.name] = f; });
+    st.files.forEach(function (f) { seen[f.name] = 1; });
     S.files.forEach(function (f) {
-      var nf = fresh[f.name], dirty = f.content !== f.saved;
-      if (!nf) { if (dirty) { out.push(f); kept++; } else removed++; return; }
-      if (!dirty && !f.bin && !f.lazy && nf.lazy) { f.lazy = true; f.content = ''; f.saved = ''; if (S.open.indexOf(f.name) >= 0) reread.push(f); }
-      if (isMedia(f) && !dirty) delete IMG[f.name];
-      out.push(f);
+      if (seen[f.name] || FS.fh[f.name]) return;
+      if (f.content !== f.saved) kept++; else gone.push(f.name);
     });
-    st.files.forEach(function (nf) { if (!oldNames[nf.name]) { out.push(nf); added++; } });
-    var gone = S.files.filter(function (f) { return !fresh[f.name] && f.content === f.saved; }).map(function (f) { return f.name; });
-    S.files = out; if (gone.length) dropNames(gone);
-    var oldDirs = {}; FS.dirs.forEach(function (d) { oldDirs[d] = 1; });
+    if (gone.length) { dropNames(gone); S.files = S.files.filter(function (f) { return gone.indexOf(f.name) < 0; }); gone.forEach(function (n) { delete IMG[n]; }); }
+    var reread = [];
+    st.files.forEach(function (nf) {
+      var f = have[nf.name];
+      if (!f) { S.files.push(nf); added++; return; }
+      if (f.content !== f.saved) return;
+      if (f.bin) { delete IMG[f.name]; f._bp = false; f.err = false; return; }
+      if (!f.lazy) { f.lazy = true; f.err = false; if (S.open.indexOf(f.name) >= 0) reread.push(f); }
+    });
     FS.dirs = st.dirs.slice();
-    st.dirs.forEach(function (d) { if (!oldDirs[d] && S.collapsed[d] === undefined) S.collapsed[d] = true; });
-    if (S.selDir && st.dirs.indexOf(S.selDir) < 0) S.selDir = '';
+    st.dirs.forEach(function (d) { if (!oldDirs[d]) S.collapsed[d] = true; });
+    renderTabs(); renderTree(); doSearch();
     await Promise.all(reread.map(readLazy));
-    renderTabs(); renderTree(); loadEditor(); persistSoon();
-    toast('Explorer refreshed' + (added || removed ? ': ' + added + ' added, ' + removed + ' removed' : ': no changes') + (kept ? ', ' + kept + ' unsaved kept' : ''), 3500);
+    if (reread.length) loadEditor();
+    toast('Explorer refreshed: ' + added + ' added, ' + gone.length + ' removed' + (kept ? ', ' + kept + ' unsaved kept' : ''), 3000);
   } catch (e) { toast('Could not refresh: ' + (e && e.message || e), 4000); }
-  finally { refreshing = false; $('#btnRefresh').classList.remove('spin'); }
+  finally { refreshing = false; btn.classList.remove('spin'); }
 }
 $('#btnRefresh').addEventListener('click', refreshExplorer);
 $('#btnCollapse').addEventListener('click', collapseFolders);
@@ -2744,7 +2746,7 @@ function saveAll(quiet) {
     return diskWrite(f.name, content).then(function (ok) { if (!ok) fails++; else if (f.content === content) f.saved = content; });
   })).then(function () {
     persistNow(); renderTabs(); renderTree();
-    if (!quiet && !fails) toast(FS.root || Object.keys(FS.fh).length ? 'Saved to disk' : 'Saved');
+    if (!quiet && !fails) toast(ghRoot() ? 'Saved here. File > Commit & Push sends it to GitHub (' + ghCount() + ' pending)' : FS.root || Object.keys(FS.fh).length ? 'Saved to disk' : 'Saved', ghRoot() ? 3500 : undefined);
   });
 }
 function maybeAutosave() {
@@ -2752,6 +2754,328 @@ function maybeAutosave() {
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(function () { saveAll(true); }, S.settings.autosaveDelay);
 }
+
+/* ---------- GitHub: open a repository, edit, commit and push ---------- */
+/* A GitHub repository is presented to the folder code as a virtual folder (the same handle shape the File System
+   Access API gives). Reads come from GitHub, writes are staged in memory until Commit & Push. */
+function ghErr(name, msg) { var e = new Error(msg || name); e.name = name; return e; }
+function ghMsg(s, m) {
+  if (s === 401) return 'GitHub rejected the token (401). Check it is correct and has not expired.';
+  if (s === 403) return /rate limit/i.test(m || '') ? 'GitHub rate limit reached. Add a token, or try again later.' : 'GitHub refused the request (403): ' + (m || 'no permission');
+  if (s === 404) return 'Not found (404). Check the repository and branch names. Private repositories need a token.';
+  if (s === 422) return 'GitHub could not apply the change (422): ' + (m || '');
+  return 'GitHub error ' + s + (m ? ': ' + m : '');
+}
+async function ghFetch(R, path, o) {
+  o = o || {};
+  var h = { 'Accept': 'application/vnd.github+json' };
+  if (R.token) h.Authorization = 'Bearer ' + R.token;
+  if (o.body) h['Content-Type'] = 'application/json';
+  Object.assign(h, o.headers || {});
+  var res;
+  try { res = await fetch('https://api.github.com' + path, { method: o.method || 'GET', headers: h, body: o.body ? JSON.stringify(o.body) : undefined }); }
+  catch (e) { throw new Error('Could not reach GitHub. Check your connection.'); }
+  if (!res.ok) {
+    var m = ''; try { m = (await res.json()).message; } catch (e) {}
+    var er = new Error(ghMsg(res.status, m)); er.status = res.status; throw er;
+  }
+  return res;
+}
+function ghRepoPath(R) { return '/repos/' + R.owner + '/' + R.repo; }
+async function ghFetchTree(R) {
+  var ref = await (await ghFetch(R, ghRepoPath(R) + '/git/ref/heads/' + R.branch.split('/').map(encodeURIComponent).join('/'))).json();
+  var sha = ref.object.sha;
+  var tree = await (await ghFetch(R, ghRepoPath(R) + '/git/trees/' + sha + '?recursive=1')).json();
+  var base = new Map();
+  (tree.tree || []).forEach(function (t) { if (t.type === 'blob') base.set(t.path, { sha: t.sha, size: t.size || 0, mode: t.mode || '100644' }); });
+  R.base = base; R.commit = sha; R.idx = null; R.truncated = !!tree.truncated;
+}
+function ghIndex(R) {
+  if (R.idx) return R.idx;
+  var idx = new Map(); idx.set('', new Map());
+  function dirChain(p, last) {
+    var parts = p.split('/'), d = '', n = last ? parts.length - 1 : parts.length;
+    for (var i = 0; i < n; i++) {
+      var nd = d ? d + '/' + parts[i] : parts[i];
+      idx.get(d).set(parts[i], 'dir');
+      if (!idx.has(nd)) idx.set(nd, new Map());
+      d = nd;
+    }
+    return d;
+  }
+  function addFile(p) { var d = dirChain(p, true); idx.get(d).set(p.split('/').pop(), 'file'); }
+  R.base.forEach(function (v, p) { var s = R.staged.get(p); if (!(s && s.del)) addFile(p); });
+  R.staged.forEach(function (s, p) { if (!s.del) addFile(p); });
+  R.extra.forEach(function (d) { dirChain(d, false); });
+  R.idx = idx; return idx;
+}
+function ghBlob(R, path, b) {
+  if (R.cache.has(b.sha)) return Promise.resolve(R.cache.get(b.sha));
+  var pub = R.token ? Promise.reject() : fetch('https://raw.githubusercontent.com/' + R.owner + '/' + R.repo + '/' + R.commit + '/' + path.split('/').map(encodeURIComponent).join('/'))
+    .then(function (r) { if (!r.ok) throw 0; return r.blob(); });
+  return pub.catch(function () {
+    return ghFetch(R, ghRepoPath(R) + '/git/blobs/' + b.sha, { headers: { Accept: 'application/vnd.github.raw+json' } }).then(function (r) { return r.blob(); });
+  }).then(function (blob) { R.cache.set(b.sha, blob); return blob; });
+}
+function GHDir(R, path) { this.R = R; this.path = path; this.kind = 'directory'; this.name = path ? path.split('/').pop() : R.name; }
+GHDir.prototype._join = function (n) { return this.path ? this.path + '/' + n : n; };
+GHDir.prototype.entries = async function* () {
+  var m = ghIndex(this.R).get(this.path);
+  if (!m) return;
+  var list = Array.from(m.entries()), self = this;
+  for (var i = 0; i < list.length; i++) yield [list[i][0], list[i][1] === 'dir' ? new GHDir(self.R, self._join(list[i][0])) : new GHFile(self.R, self._join(list[i][0]))];
+};
+GHDir.prototype.getDirectoryHandle = async function (n, o) {
+  var p = this._join(n), R = this.R;
+  if (ghIndex(R).has(p)) return new GHDir(R, p);
+  if (o && o.create) { R.extra.add(p); R.idx = null; return new GHDir(R, p); }
+  throw ghErr('NotFoundError');
+};
+GHDir.prototype.getFileHandle = async function (n, o) {
+  var p = this._join(n), R = this.R, m = ghIndex(R).get(this.path);
+  if (m && m.get(n) === 'file') return new GHFile(R, p);
+  if (o && o.create) return new GHFile(R, p);
+  throw ghErr('NotFoundError');
+};
+GHDir.prototype.removeEntry = async function (n) {
+  var p = this._join(n), R = this.R, m = ghIndex(R).get(this.path);
+  if (!m || !m.has(n)) throw ghErr('NotFoundError');
+  function drop(path) { if (R.base.has(path)) R.staged.set(path, { del: true }); else R.staged.delete(path); }
+  if (m.get(n) === 'file') drop(p);
+  else {
+    var pre = p + '/';
+    R.base.forEach(function (v, k) { if (k.indexOf(pre) === 0) drop(k); });
+    Array.from(R.staged.keys()).forEach(function (k) { if (k.indexOf(pre) === 0 && !(R.staged.get(k) || {}).del) drop(k); });
+    Array.from(R.extra).forEach(function (d) { if (d === p || d.indexOf(pre) === 0) R.extra.delete(d); });
+  }
+  R.idx = null;
+};
+function GHFile(R, path) { this.R = R; this.path = path; this.kind = 'file'; this.name = path.split('/').pop(); }
+GHFile.prototype.getFile = async function () {
+  var R = this.R, s = R.staged.get(this.path), self = this;
+  if (s && !s.del) return new File([s.data], this.name);
+  var b = R.base.get(this.path);
+  if (!b) throw ghErr('NotFoundError');
+  if (b.size > 1048576 && looksText(this.name)) return { name: this.name, size: b.size, type: '', text: function () { return ghBlob(R, self.path, b).then(function (x) { return x.text(); }); } };
+  var blob = await ghBlob(R, this.path, b);
+  return new File([blob], this.name);
+};
+GHFile.prototype.createWritable = async function () {
+  var R = this.R, path = this.path, parts = [];
+  return {
+    write: function (d) { parts.push(d); return Promise.resolve(); },
+    close: function () {
+      R.staged.set(path, { data: new Blob(parts) }); R.idx = null;
+      var d = path.split('/'); d.pop(); d = d.join('/');
+      while (d) { R.extra.delete(d); d = d.split('/').slice(0, -1).join('/'); }
+      ghUi(); return Promise.resolve();
+    }
+  };
+};
+function ghRoot() { return FS.root && FS.root.gh ? FS.root.R : null; }
+function ghCount() { var R = ghRoot(); return R ? R.staged.size : 0; }
+function ghUi() {
+  var b = $('#btnPush'); if (!b) return;
+  var R = ghRoot(), n = ghCount();
+  b.hidden = !R; b.title = 'Commit & Push to GitHub' + (n ? ' (' + n + ' changed)' : '');
+  b.classList.toggle('has', n > 0);
+  b.firstElementChild.setAttribute('data-n', n || '');
+}
+function ghSaved() { try { return JSON.parse(localStorage.getItem('codecraft.gh') || '{}'); } catch (e) { return {}; } }
+function ghParse(s) {
+  s = (s || '').trim(); var m, branch = '';
+  if ((m = s.match(/github\.com[\/:]([^\/\s]+)\/([^\/\s#?]+?)(?:\.git)?(?:\/tree\/([^#?\s]+?))?\/?(?:[#?].*)?$/i))) return { owner: m[1], repo: m[2], branch: m[3] || '' };
+  if ((m = s.match(/^([\w.-]+)\/([\w.-]+?)(?:\.git)?$/))) return { owner: m[1], repo: m[2], branch: branch };
+  return null;
+}
+function ghModal(title, body, okLabel, onOk) {
+  var ov = document.createElement('div'); ov.className = 'ghov';
+  ov.innerHTML = '<form class="ghdlg" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><h3>' + esc(title) + '</h3>' + body +
+    '<div class="gherr" hidden></div><div class="ghbtns"><button type="button" class="wbtn alt" data-x="cancel">Cancel</button><button type="submit" class="wbtn" data-x="ok">' + esc(okLabel) + '</button></div></form>';
+  document.body.appendChild(ov);
+  var form = ov.firstChild, err = $('.gherr', ov), ok = $('[data-x=ok]', ov), busy = false;
+  function close() { ov.remove(); }
+  ov.addEventListener('mousedown', function (e) { if (e.target === ov && !busy) close(); });
+  $('[data-x=cancel]', ov).addEventListener('click', function () { if (!busy) close(); });
+  ov.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !busy) { e.stopPropagation(); close(); } });
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault(); if (busy) return;
+    busy = true; ok.disabled = true; err.hidden = true;
+    try { var r = await onOk(form, function (t) { ok.textContent = t; }); if (r !== false) { close(); return; } }
+    catch (x) { err.textContent = x && x.message || String(x); err.hidden = false; }
+    busy = false; ok.disabled = false; ok.textContent = okLabel;
+  });
+  var first = $('input', ov); if (first) first.focus();
+  return ov;
+}
+function ghOpenDialog() {
+  var sv = ghSaved();
+  ghModal('Open from GitHub',
+    '<label>Repository<input class="field" name="repo" placeholder="owner/repo or https://github.com/owner/repo" value="' + esc(sv.repo || '') + '" autocomplete="off" spellcheck="false"></label>' +
+    '<label>Branch <span class="mut">(optional, default branch if empty)</span><input class="field" name="branch" autocomplete="off" spellcheck="false"></label>' +
+    '<label>Personal access token <span class="mut">(optional for public repositories, needed to push)</span><input class="field" name="token" type="password" value="' + esc(sv.token || '') + '" autocomplete="off"></label>' +
+    '<label class="chk"><input type="checkbox" name="remember"' + (sv.token ? ' checked' : '') + '> Remember token in this browser</label>' +
+    '<p class="mut">The token needs Contents: read and write (fine-grained) or the repo scope (classic).</p>',
+    'Open', async function (form, say) {
+      var spec = ghParse(form.repo.value);
+      if (!spec) throw new Error('Enter the repository as owner/repo or paste its GitHub address.');
+      var old = ghRoot();
+      if (old && old.staged.size && !confirm('You have ' + old.staged.size + ' uncommitted GitHub change(s). Opening another repository discards them. Continue?')) return false;
+      var R = { gh: true, owner: spec.owner, repo: spec.repo, name: spec.owner + '/' + spec.repo, branch: form.branch.value.trim() || spec.branch,
+        token: form.token.value.trim(), base: new Map(), staged: new Map(), extra: new Set(), idx: null, cache: new Map(), commit: '' };
+      say('Opening...');
+      var info = await (await ghFetch(R, ghRepoPath(R))).json();
+      R.name = info.full_name || R.name; R.branch = R.branch || info.default_branch || 'main';
+      await ghFetchTree(R);
+      try { localStorage.setItem('codecraft.gh', JSON.stringify({ repo: R.name, token: form.remember.checked ? R.token : '' })); } catch (e) {}
+      var root = new GHDir(R, ''); root.gh = true; root.R = R; root.name = R.name;
+      var st = { n: 0, files: [], dirs: [], skipped: 0, ignored: 0, capped: false, root: R.name };
+      await walkDir(root, '', st);
+      snapshotProject();
+      S.files = st.files; S.projName = R.name; FS.root = root; FS.fh = {}; FS.dirs = st.dirs.slice();
+      S.open = []; S.active = null; S.selDir = ''; S.collapsed = {};
+      st.dirs.forEach(function (d) { S.collapsed[d] = true; });
+      renderTabs(); renderTree(); loadEditor(); doSearch();
+      var first = ['README.md', 'index.html'].filter(byName)[0]; if (first) openFile(first);
+      toast('Opened ' + R.name + ' (' + R.branch + '): ' + st.files.length + ' files. Ctrl+S stages changes; File > Commit & Push sends them.' + (R.truncated ? ' GitHub truncated this very large tree.' : ''), 6000);
+    });
+}
+function blobB64(blob) {
+  return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result).split(',')[1] || ''); }; r.onerror = rej; r.readAsDataURL(blob); });
+}
+async function ghPush(R, message, say) {
+  var rp = ghRepoPath(R), ref = await (await ghFetch(R, rp + '/git/ref/heads/' + R.branch.split('/').map(encodeURIComponent).join('/'))).json();
+  if (ref.object.sha !== R.commit) throw new Error('The branch has new commits on GitHub. Use Refresh Explorer (your staged changes are kept), then commit again.');
+  var commit = await (await ghFetch(R, rp + '/git/commits/' + R.commit)).json();
+  var entries = [], todo = [], done = new Map();
+  R.staged.forEach(function (s, p) { if (s.del) entries.push({ path: p, mode: '100644', type: 'blob', sha: null }); else todo.push(p); });
+  for (var i = 0; i < todo.length; i += 4) {
+    say('Uploading ' + Math.min(i + 4, todo.length) + '/' + todo.length + '...');
+    await Promise.all(todo.slice(i, i + 4).map(async function (p) {
+      var data = R.staged.get(p).data, b = await (await ghFetch(R, rp + '/git/blobs', { method: 'POST', body: { content: await blobB64(data), encoding: 'base64' } })).json();
+      var old = R.base.get(p); done.set(p, b.sha);
+      entries.push({ path: p, mode: old ? old.mode : '100644', type: 'blob', sha: b.sha });
+    }));
+  }
+  say('Committing...');
+  var tree = await (await ghFetch(R, rp + '/git/trees', { method: 'POST', body: { base_tree: commit.tree.sha, tree: entries } })).json();
+  var nc = await (await ghFetch(R, rp + '/git/commits', { method: 'POST', body: { message: message, tree: tree.sha, parents: [R.commit] } })).json();
+  try { await ghFetch(R, rp + '/git/refs/heads/' + R.branch.split('/').map(encodeURIComponent).join('/'), { method: 'PATCH', body: { sha: nc.sha } }); }
+  catch (e) { if (e.status === 422) throw new Error('GitHub refused the push because the branch moved. Use Refresh Explorer, then commit again.'); throw e; }
+  R.staged.forEach(function (s, p) {
+    if (s.del) R.base.delete(p);
+    else { var old = R.base.get(p); R.base.set(p, { sha: done.get(p), size: s.data.size, mode: old ? old.mode : '100644' }); R.cache.set(done.get(p), s.data); }
+  });
+  var n = R.staged.size; R.staged.clear(); R.idx = null; R.commit = nc.sha;
+  return { n: n, sha: nc.sha };
+}
+async function ghCommitDialog() {
+  var R = ghRoot();
+  if (!R) { toast('Open a repository from GitHub first (File > Open from GitHub...)'); return; }
+  await saveAll(true);
+  if (!R.staged.size) { toast('No changes to commit'); return; }
+  var rows = []; R.staged.forEach(function (s, p) { rows.push([s.del ? 'D' : R.base.has(p) ? 'M' : 'A', p]); });
+  rows.sort(function (a, b) { return a[1] < b[1] ? -1 : 1; });
+  var list = rows.slice(0, 60).map(function (r) { return '<div class="ghf ' + r[0] + '"><b>' + r[0] + '</b>' + esc(r[1]) + '</div>'; }).join('') + (rows.length > 60 ? '<div class="ghf mut">and ' + (rows.length - 60) + ' more</div>' : '');
+  ghModal('Commit & Push to ' + R.name + ' (' + R.branch + ')',
+    '<div class="ghlist">' + list + '</div>' +
+    '<label>Commit message<input class="field" name="msg" value="Update ' + (rows.length === 1 ? esc(baseName(rows[0][1])) : rows.length + ' files') + '" autocomplete="off"></label>' +
+    '<label>Personal access token<input class="field" name="token" type="password" value="' + esc(R.token || '') + '" autocomplete="off"></label>' +
+    '<label class="chk"><input type="checkbox" name="remember"' + (ghSaved().token ? ' checked' : '') + '> Remember token in this browser</label>',
+    'Commit & Push', async function (form, say) {
+      var msg = form.msg.value.trim(), tok = form.token.value.trim();
+      if (!msg) throw new Error('Enter a commit message.');
+      if (!tok) throw new Error('A token is required to push.');
+      R.token = tok;
+      try { localStorage.setItem('codecraft.gh', JSON.stringify({ repo: R.name, token: form.remember.checked ? tok : '' })); } catch (e) {}
+      var r = await ghPush(R, msg, say);
+      ghUi(); renderTree();
+      toast('Pushed ' + r.n + ' change' + (r.n === 1 ? '' : 's') + ' to ' + R.name + ' (' + R.branch + ') as ' + r.sha.slice(0, 7), 5000);
+    });
+}
+$('#btnPush').addEventListener('click', ghCommitDialog);
+window.addEventListener('beforeunload', function (e) { if (ghCount()) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- Explorer: upload files and folders ---------- */
+var UP_MAX = 26214400;
+async function uploadItems(items) {
+  if (!items.length) return;
+  var base = S.selDir ? S.selDir + '/' : '', added = 0, skipped = 0, last = null, fails = 0;
+  if (!S.files.length && !FS.root && items[0].rel.indexOf('/') > 0 && !S.projName) S.projName = items[0].rel.split('/')[0];
+  toast('Uploading ' + items.length + (items.length === 1 ? ' file' : ' files') + '...', 2500);
+  for (var i = 0; i < items.length; i++) {
+    var file = items[i].file, rel = items[i].rel || file.name;
+    if (/(^|\/)(node_modules|\.git)\//.test(rel) || rel.split('/').length > 12 || file.size > UP_MAX) { skipped++; continue; }
+    var name = uniqueName(normPath(base + rel)), media = IMG_RE.test(name) || FONT_RE.test(name), text = false, content = '';
+    if (!media && looksText(name) && file.size <= 1048576) {
+      content = await file.text();
+      text = content.slice(0, 8000).indexOf('\u0000') < 0;
+    }
+    if (!text && !media && !FS.root) { skipped++; continue; }
+    var f = text ? { name: name, content: content, saved: FS.root ? '' : content }
+      : { name: name, content: '', saved: '', bin: file.type || (media ? (FONT_RE.test(name) ? 'font/' : 'image/') + ext(name) : 'application/octet-stream') };
+    S.files.push(f);
+    if (media) { IMG[name] = file; if (!FS.root) idbPut(name, file); }
+    if (FS.root) {
+      var ok = await diskWrite(name, text ? content : file);
+      if (!ok) { fails++; S.files.pop(); continue; }
+      if (text) f.saved = content;
+    }
+    if (!last && text) last = name;
+    added++;
+  }
+  var d = dirName(base + 'x');
+  while (d) { delete S.collapsed[d]; d = dirName(d); }
+  renderTabs(); renderTree(); doSearch(); persistSoon();
+  if (last) openFile(last);
+  toast((added ? 'Uploaded ' + added + (added === 1 ? ' file' : ' files') + (ghRoot() ? '. Commit & Push sends them to GitHub' : '') : 'Nothing uploaded') +
+    (skipped ? ', skipped ' + skipped + ' (too large (25 MB max), in node_modules/.git' + (FS.root ? '' : ', or not text/image/font without a real folder open') + ')' : '') + (fails ? ', ' + fails + ' failed' : ''), 4500);
+}
+function inputItems(list) {
+  return Array.prototype.map.call(list, function (f) { return { file: f, rel: f.webkitRelativePath || f.name }; });
+}
+async function dropItems(dt) {
+  var out = [], ents = [];
+  Array.prototype.forEach.call(dt.items || [], function (it) { var e = it.webkitGetAsEntry && it.webkitGetAsEntry(); if (e) ents.push(e); });
+  if (!ents.length) return inputItems(dt.files || []);
+  async function walk(e, pre) {
+    if (out.length > 5000) return;
+    if (e.isFile) { var f = await new Promise(function (r, j) { e.file(r, j); }); out.push({ file: f, rel: pre + e.name }); return; }
+    var rd = e.createReader(), all = [];
+    while (true) { var b = await new Promise(function (r, j) { rd.readEntries(r, j); }); if (!b.length) break; all = all.concat(Array.prototype.slice.call(b)); }
+    for (var i = 0; i < all.length; i++) await walk(all[i], pre + e.name + '/');
+  }
+  for (var i = 0; i < ents.length; i++) await walk(ents[i], '');
+  return out;
+}
+var upMenu = null;
+function closeUpMenu() { if (upMenu) { upMenu.remove(); upMenu = null; } }
+$('#btnUpload').addEventListener('click', function (e) {
+  e.stopPropagation();
+  if (upMenu) { closeUpMenu(); return; }
+  var r = this.getBoundingClientRect(); upMenu = document.createElement('div'); upMenu.className = 'upmenu';
+  upMenu.style.left = Math.max(4, r.right - 170) + 'px'; upMenu.style.top = r.bottom + 4 + 'px';
+  upMenu.innerHTML = '<button data-u="f">Upload Files...</button><button data-u="d">Upload Folder...</button>';
+  upMenu.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button'); if (!b) return;
+    closeUpMenu(); $(b.dataset.u === 'f' ? '#upFiles' : '#upDir').click();
+  });
+  document.body.appendChild(upMenu);
+});
+document.addEventListener('click', closeUpMenu);
+$('#upFiles').addEventListener('change', function (e) { uploadItems(inputItems(e.target.files)); e.target.value = ''; });
+$('#upDir').addEventListener('change', function (e) { uploadItems(inputItems(e.target.files)); e.target.value = ''; });
+var sidebarEl = $('#sidebar'), dragDepth = 0;
+function isFileDrag(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; }
+sidebarEl.addEventListener('dragenter', function (e) { if (isFileDrag(e)) { dragDepth++; sidebarEl.classList.add('dropping'); } });
+sidebarEl.addEventListener('dragleave', function (e) { if (isFileDrag(e) && --dragDepth <= 0) { dragDepth = 0; sidebarEl.classList.remove('dropping'); } });
+sidebarEl.addEventListener('dragover', function (e) { if (isFileDrag(e)) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
+sidebarEl.addEventListener('drop', async function (e) {
+  if (!isFileDrag(e)) return;
+  e.preventDefault(); dragDepth = 0; sidebarEl.classList.remove('dropping');
+  var row = e.target.closest && e.target.closest('.row.dir'); if (row) S.selDir = row.dataset.dir;
+  uploadItems(await dropItems(e.dataTransfer));
+});
 
 /* ---------- File menu ---------- */
 var fileMenu = $('#fileMenu'), btnFile = $('#btnFile'), menuRuns = {}, armedClose = false, autosaveTimer;
@@ -2817,7 +3141,8 @@ function closeFolder() {
     armedClose = true; toast('Choose Close Folder again to remove all files');
     setTimeout(function () { armedClose = false; }, 4000); return;
   }
-  armedClose = false; snapshotProject(); S.files = []; S.open = []; S.active = null; S.recent = []; S.projName = ''; FS.root = null; FS.fh = {}; FS.dirs = []; updateDisk();
+  if (ghCount() && !confirm('You have ' + ghCount() + ' uncommitted GitHub change(s). Close the folder and discard them?')) { armedClose = false; return; }
+  armedClose = false; snapshotProject(); S.files = []; S.open = []; S.active = null; S.recent = []; S.projName = ''; FS.root = null; FS.fh = {}; FS.dirs = []; updateDisk(); ghUi();
   renderTabs(); renderTree(); loadEditor(); doSearch(); persistSoon(); 
 }
 function copyText(text, msg) {
@@ -2841,6 +3166,10 @@ function menuModel() {
     { sep: 1 },
     { label: 'Open File...', key: 'Ctrl+O', run: function () { openFileDialog(); } },
     { label: 'Open Folder...', run: function () { openFolderDialog(); } },
+    { label: 'Open from GitHub...', run: ghOpenDialog },
+    { label: 'Upload Files...', run: function () { $('#upFiles').click(); } },
+    { label: 'Upload Folder...', run: function () { $('#upDir').click(); } },
+    { label: 'Commit & Push to GitHub...' + (ghCount() ? ' (' + ghCount() + ')' : ''), disabled: !ghRoot(), run: ghCommitDialog },
     { label: 'Open Recent', sub: recentItems() },
     { sep: 1 },
     { label: 'Save', key: 'Ctrl+S', run: function () { saveAll(); } },
@@ -2993,10 +3322,11 @@ function renderWelcome() {
 $('#empty').addEventListener('click', function (e) {
   var b = e.target.closest('[data-w]'); if (!b) return;
   var w = b.dataset.w;
-  if (w === 'newfile') startNew(); else if (w === 'openfile') openFileDialog(); else if (w === 'openfolder') openFolderDialog();
+  if (w === 'newfile') startNew(); else if (w === 'openfile') openFileDialog(); else if (w === 'openfolder') openFolderDialog(); else if (w === 'opengh') ghOpenDialog();
   else if (w === 'rfolder') openRecentFolder(+b.dataset.i); else if (w === 'rfile') openFile(b.dataset.n);
 });
 $('#nfOpen').addEventListener('click', function () { openFolderDialog(); });
+$('#nfGh').addEventListener('click', ghOpenDialog);
 $('#nfRecent').addEventListener('click', function () {
   openMenu();
   $$('.sw', fileMenu).forEach(function (x) { if (x.firstElementChild.textContent.indexOf('Open Recent') === 0) x.classList.add('open'); });

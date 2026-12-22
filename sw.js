@@ -1,5 +1,5 @@
 /* CodeCraft service worker. Bump CACHE when you change any app file so installed copies update. */
-const CACHE = 'codecraft-v38';
+const CACHE = 'codecraft-v39';
 const SHELL = ['./', 'index.html', 'codecraft.css', 'codecraft.js', 'monaco.js', 'manifest.webmanifest', 'add.wasm',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 // const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];

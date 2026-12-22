@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"> 
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CodeCraft</title>
 <!-- <link rel="preconnect" href="https://fonts.googleapis.com"> -->
@@ -55,12 +55,13 @@
 
     <aside class="sidebar" id="sidebar">
       <section class="sp" data-p="explorer">
-        <div class="sp-head"><span>Explorer</span><span class="sp-acts"><button class="ibtn" id="btnNewFile" aria-label="New file" title="New file"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></button><button class="ibtn" id="btnRefresh" aria-label="Refresh Explorer" title="Refresh Explorer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button><button class="ibtn" id="btnCollapse" aria-label="Collapse Folders in Explorer" title="Collapse Folders in Explorer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12h8"/></svg></button></span></div>
+        <div class="sp-head"><span>Explorer</span><span class="sp-acts"><button class="ibtn" id="btnNewFile" aria-label="New file" title="New file"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M12 11v6M9 14h6"/></svg></button><button class="ibtn" id="btnUpload" aria-label="Upload files or folders" title="Upload..."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"/></svg></button><button class="ibtn" id="btnPush" aria-label="Commit and push to GitHub" title="Commit &amp; Push to GitHub" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11l6-6 6 6M5 21h14"/></svg></button><button class="ibtn" id="btnRefresh" aria-label="Refresh Explorer" title="Refresh Explorer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></svg></button><button class="ibtn" id="btnCollapse" aria-label="Collapse Folders in Explorer" title="Collapse Folders in Explorer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12h8"/></svg></button></span></div>
         <div class="sub" id="projName"></div>
         <div class="tree" id="tree" role="tree"></div>
         <div class="nofolder" id="noFolder" hidden>
           <p class="hint">You have not yet opened a folder.</p>
           <button class="wbtn" id="nfOpen">Open Folder</button>
+          <button class="wbtn" id="nfGh">Open from GitHub</button>
           <button class="wbtn" id="nfRecent">Open Recent</button>
         </div>
         <p class="hint" id="treeHint">Double-click a file or press F2 to rename it.</p>
@@ -165,6 +166,7 @@
                   <button class="wlink" data-w="newfile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6M9 14h6"/></svg>New File...</button>
                   <button class="wlink" data-w="openfile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6M9 14l3-3 3 3"/></svg>Open File...</button>
                   <button class="wlink" data-w="openfolder"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Open Folder...</button>
+                  <button class="wlink" data-w="opengh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 8v8M18 11c0 4-6 3-12 5"/></svg>Open from GitHub...</button>
                 </div></section>
                 <section><h2>Recent</h2><div class="wl" id="wRecent"></div></section>
                 <section><h2>Shortcuts</h2><dl class="wkeys"><dt><kbd>Ctrl P</kbd></dt><dd>Go to file</dd><dt><kbd>Ctrl Shift P</kbd></dt><dd>Command palette</dd><dt><kbd>Ctrl S</kbd></dt><dd>Save all files</dd><dt><kbd>Ctrl Shift F</kbd></dt><dd>Search in files</dd></dl></section>
@@ -196,6 +198,8 @@
 <div class="toast" id="toast" hidden></div>
 
 <input type="file" id="fileIn" multiple hidden aria-hidden="true" tabindex="-1">
+<input type="file" id="upFiles" multiple hidden aria-hidden="true" tabindex="-1">
+<input type="file" id="upDir" webkitdirectory hidden aria-hidden="true" tabindex="-1">
 <input type="file" id="dirIn" webkitdirectory hidden aria-hidden="true" tabindex="-1">
 <script src="monaco.js"></script>
 <script src="codecraft.js"></script>
