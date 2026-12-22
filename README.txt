@@ -1,7 +1,7 @@
 CodeCraft
 =========
 A VS Code-style code editor that runs in your browser. Installable as an app (PWA) and works offline.
-
+asd
 Run it
 ------
 Service workers and installing need http(s) or localhost, so serve this folder (do not double-click index.html):
