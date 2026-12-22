@@ -18,15 +18,63 @@ CodeCraft is a lightweight, browser-based code editor powered by [Monaco Editor]
 
 ## Features
 
-- Monaco editing experience with syntax highlighting, code folding, word wrap, multi-cursor editing, and find-match highlighting.
-- Project explorer for opening, creating, renaming, deleting, refreshing, and collapsing files and folders.
-- File editing and saving, using browser file-system access where supported and browser storage elsewhere.
+# Code Editor
+- Monaco Editor with syntax highlighting and code folding.
+- Word wrap and multi-cursor editing.
+- Find and replace in the current file.
+- Find and replace across multiple project files.
 - Multiple editor tabs with remembered cursor, selection, and scroll position.
-- Find and replace in the current file or across the project.
 - Language modes for Plain Text, HTML, CSS, JavaScript, PHP, SQL, jQuery, JSON, XML, Liquid, and Markdown.
-- HTML productivity tools including snippets, Emmet abbreviations, character-entity suggestions, and project path autocomplete.
-- Image and font viewers, plus a Problems panel for detected JavaScript, JSON, and CSS issues.
-- Installable PWA with offline app-shell caching after the first successful online visit.
+
+# Project Explorer
+- Open files and folders.
+- Create new files and folders.
+- Rename and delete files and folders.
+- Refresh the project explorer.
+- Collapse folders.
+- Upload files and folders.
+- Drag and drop files and folders into the Explorer.
+
+# HTML Productivity Tools
+- HTML code snippets.
+- Emmet abbreviations.
+- Character-entity suggestions.
+- Project path autocomplete.
+- Image and font viewers.
+- Problems panel for detected JavaScript, JSON, and CSS issues.
+
+## GitHub Integration
+- Open public and private GitHub repositories.
+- Open repositories using an owner/repository name or GitHub URL.
+- Select a repository branch.
+- Load repository files directly into the Explorer.
+- Edit, create, rename, and delete repository files.
+- Stage changes using Ctrl + S.
+- Review added, modified, and deleted files.
+- Commit and push changes directly to GitHub.
+- Refresh the Explorer to retrieve the latest repository files.
+- Optional personal access token storage in browser localStorage.
+
+# GitHub token permissions:
+
+- Fine-grained token: Contents – Read and write.
+- Classic token: repo scope.
+
+## File Upload
+- Upload individual files.
+- Upload entire folders.
+- Drag and drop files or folders into the Explorer.
+- Drop files directly onto a folder to select the destination.
+- Automatically rename duplicate files using -1, -2, etc.
+- Maximum file size: 25 MB per file.
+- Files uploaded to a local project are saved to disk.
+- Files uploaded to a GitHub repository are staged for Commit & Push.
+
+## Progressive Web App (PWA)
+- Installable application.
+- Offline app-shell caching after the first successful online visit.
+- Browser-based file storage using IndexedDB where applicable.
+- Service Worker support.
 
 ## Run locally
 
@@ -92,6 +140,21 @@ Visit the hosted app once while online before relying on offline access.
 | `Ctrl + D` | Add the next occurrence to the selection |
 | `Alt + Up / Down` | Move the current line or selection |
 
+
+## GitHub Workflow
+
+1. Select File → Open from GitHub.
+2. Enter the repository owner/name or GitHub URL.
+3. Select a branch and provide a personal access token if required.
+4. Open and edit repository files.
+5. Press Ctrl + S to stage changes.
+6. Select File → Commit & Push to GitHub.
+7. Enter a commit message and token if requested.
+8. Commit and push your changes.
+
+Note: Public repositories can be opened without a token. Private repositories require appropriate authentication.
+
+
 ## Project files
 
 The application entry point is `index.html`. The main application logic and styles are in `codecraft.js` and `codecraft.css`. Monaco Editor is bundled locally in `monaco.js`; PWA configuration is in `manifest.webmanifest` and `sw.js`.
@@ -103,6 +166,16 @@ The application entry point is `index.html`. The main application logic and styl
 - Progressive Web App manifest and Service Worker APIs
 - Browser File System Access API where supported
 - IndexedDB for browser-stored file data
+
+
+## Limitations
+
+- GitHub files larger than 1 MB are not opened as text.
+- .git and node_modules folders are not listed.
+- Empty folders are not stored in Git.
+- Only one GitHub repository can be open at a time.
+- Branch creation, pull requests, and merging are not supported.
+- GitHub staged changes are stored in browser memory and can be lost when the page is closed or refreshed.
 
 ## License
 
