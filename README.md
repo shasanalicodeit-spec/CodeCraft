@@ -7,7 +7,7 @@
 # CodeCraft
 
 ### A VS Code-style code editor that runs in your browser.
-4. [https://shasanalicodeit-spec.github.io/CodeCraft/](https://shasanalicodeit-spec.github.io/CodeCraft/).
+[https://shasanalicodeit-spec.github.io/CodeCraft/](https://shasanalicodeit-spec.github.io/CodeCraft/)
 <img src="codecraft-browser.png" alt="CodeCraft Editor" width="100%">
 
 </div>
